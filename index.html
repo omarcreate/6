@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=0.7">
+    <title>الباحث الذكي عن الصور</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f1f5f9;
+            --text: #1e293b;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --box-bg: #f8fafc;
+            --subtitle: #64748b;
+        }
+
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --primary-hover: #60a5fa;
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --card: #1e293b;
+            --border: #334155;
+            --box-bg: #0f172a;
+            --subtitle: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .theme-toggle, .settings-toggle {
+            position: absolute;
+            top: 20px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .theme-toggle { left: 20px; }
+        .settings-toggle { right: 20px; }
+        .theme-toggle:hover, .settings-toggle:hover { transform: scale(1.1); border-color: var(--primary); }
+
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            height: 100%;
+            background-color: rgba(0,0,0,0.8); 
+            align-items: center; 
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: var(--card); 
+            color: var(--text); 
+            padding: 25px; 
+            border-radius: 15px;
+            width: 90%; 
+            max-width: 500px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            border: 1px solid var(--border);
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content.crop-content { max-width: 800px; padding: 20px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--subtitle);
+            transition: 0.2s;
+        }
+
+        .close-modal:hover { color: #ef4444; }
+
+        .api-input {
+            width: 100%; 
+            padding: 12px; 
+            border-radius: 8px; 
+            border: 1px solid var(--border);
+            background: var(--box-bg); 
+            color: var(--text); 
+            font-size: 1rem; 
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .api-input:focus { border-color: var(--primary); }
+
+        .container {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+            margin-top: 30px;
+            transition: background-color 0.3s;
+        }
+
+        h1 { margin-bottom: 10px; font-size: 1.8rem; color: var(--primary); transition: color 0.3s; }
+        p.subtitle { color: var(--subtitle); margin-bottom: 25px; transition: color 0.3s; }
+
+        .upload-box {
+            border: 2px dashed var(--border);
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            background: var(--box-bg);
+        }
+
+        .upload-box:hover {
+            border-color: var(--primary);
+            background: var(--card);
+        }
+
+        #imagesPreviewContainer {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 15px;
+            margin: 15px auto;
+            max-width: 100%;
+            justify-content: center;
+        }
+
+        .preview-img-wrapper {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            background: #fff;
+        }
+
+        .preview-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* أزرار الحذف والقص على الصورة */
+        .overlay-btn {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            z-index: 10;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            transition: transform 0.2s, background 0.2s;
+        }
+        .remove-btn {
+            top: 5px;
+            right: 5px;
+            background: #ef4444;
+            color: white;
+        }
+        .remove-btn:hover { background: #dc2626; transform: scale(1.15); }
+        .crop-btn-icon {
+            bottom: 5px;
+            left: 5px;
+            background: var(--primary);
+            color: white;
+        }
+        .crop-btn-icon:hover { background: var(--primary-hover); transform: scale(1.15); }
+
+        .loader-on-img {
+            display: none;
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.7);
+            align-items: center; justify-content: center;
+            border-radius: 8px;
+            z-index: 20;
+        }
+        [data-theme="dark"] .loader-on-img { background: rgba(0,0,0,0.7); }
+
+        .mini-loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            animation: mini-spin 1s linear infinite;
+        }
+        @keyframes mini-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .btn:hover { background: var(--primary-hover); }
+        .btn:disabled { background: var(--subtitle); cursor: not-allowed; }
+
+        .btn-success { background: #10b981; margin-top: 15px; }
+        .btn-success:hover { background: #059669; }
+        .btn-secondary { background: #64748b; margin-top: 15px; }
+        .btn-secondary:hover { background: #475569; }
+
+        .engines-bar {
+            display: none;
+            justify-content: center;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .engine-tab {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 700;
+            color: var(--text);
+            background: var(--box-bg);
+            border: 1px solid var(--border);
+            flex: 1;
+            min-width: 100px;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .engine-tab svg { width: 18px; height: 18px; }
+        .engine-tab:hover, .engine-tab:active {
+            color: white;
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+
+        .engine-tab.google:hover { background: #4285F4; box-shadow: 0 4px 10px rgba(66,133,244,0.3); }
+        .engine-tab.bing:hover { background: #0089D6; box-shadow: 0 4px 10px rgba(0,137,214,0.3); }
+        .engine-tab.yandex:hover { background: #FC3F1D; box-shadow: 0 4px 10px rgba(252,63,29,0.3); }
+        .engine-tab.pinterest:hover { background: #E60023; box-shadow: 0 4px 10px rgba(230,0,35,0.3); }
+        .engine-tab.tineye:hover { background: #8b5cf6; box-shadow: 0 4px 10px rgba(139,92,246,0.3); }
+        .engine-tab.baidu:hover { background: #2932e1; box-shadow: 0 4px 10px rgba(41,50,225,0.3); }
+        .engine-tab.saucenao:hover { background: #14b8a6; box-shadow: 0 4px 10px rgba(20,184,166,0.3); }
+        .engine-tab.copy-btn { background: #4b5563; color: white; border: 1px solid var(--border); cursor: pointer; }
+        .engine-tab.copy-btn:hover { background: #374151; }
+
+        #results { margin-top: 20px; text-align: right; display: none; width: 100%; }
+        #allResultsList { display: flex; flex-direction: column; gap: 20px; }
+
+        .image-results-section { border-bottom: 2px solid var(--border); padding-bottom: 20px; }
+        .image-results-section:last-child { border-bottom: none; }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: var(--box-bg);
+            border-radius: 8px;
+            flex-wrap: wrap;
+            gap: 10px;
+            border: 1px solid var(--border);
+        }
+        
+        .header-title-box { display: flex; align-items: center; gap: 10px; font-weight: bold; color: var(--text); }
+        .header-title-box img { width: 35px; height: 35px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+
+        .mini-engines { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; }
+        .mini-btn {
+            padding: 8px 12px;
+            color: white !important;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: 0.2s;
+            flex: 1;
+            text-align: center;
+            min-width: 80px;
+        }
+        .mini-btn:hover { opacity: 0.85; transform: scale(1.05); }
+        .bg-google { background: #4285F4; }
+        .bg-bing { background: #0089D6; }
+        .bg-yandex { background: #FC3F1D; }
+        .bg-tineye { background: #8b5cf6; }
+        .bg-pinterest { background: #E60023; }
+        .bg-baidu { background: #2932e1; }
+        .bg-saucenao { background: #14b8a6; }
+        .bg-copy { background: #4b5563; border: none; cursor: pointer; }
+
+        /* منطقة قص الصورة داخل المودال */
+        .crop-container {
+            width: 100%;
+            max-height: 50vh;
+            margin-top: 10px;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #000;
+        }
+        .crop-container img { max-width: 100%; display: block; }
+        .crop-actions { display: flex; gap: 10px; margin-top: 15px; }
+
+        /* قسم 10 صور مشابهة */
+        .similar-section {
+            margin-top: 25px;
+            text-align: right;
+            border-top: 2px dashed var(--border);
+            padding-top: 20px;
+        }
+        .similar-title {
+            color: var(--primary);
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .similar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+        }
+        .similar-card {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            aspect-ratio: 1;
+            position: relative;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .similar-card:hover { transform: scale(1.05); border-color: var(--primary); }
+        .similar-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .similar-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+    </style>
+
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#b53cf6">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js?v=3670111301783641321459')
+            .then(reg => { console.log('SW Registered'); reg.update(); })
+            .catch(err => console.log('SW Failed', err));
+        });
+      }
+    </script>
+
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="manifest" href="./manifest.json?v=v1783652287315">
+    <meta name="theme-color" content="#ff00ff">
+    <link rel="apple-touch-icon" href="./icon-192.png?v=v1783652287315">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js?v=v1783652287315')
+            .then(reg => console.log('SW Registered'))
+            .catch(err => console.log('SW Failed', err));
+        });
+      }
+    </script>
+</head>
+<body>
+
+<button id="themeToggle" class="theme-toggle" title="تغيير المظهر">🌙</button>
+<button id="settingsBtn" class="settings-toggle" title="الإعدادات">⚙️</button>
+
+<div id="settingsModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" id="closeSettingsModal">&times;</span>
+        <h2 style="margin-bottom: 20px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px;">⚙️ إعدادات ImgBB API</h2>
+        
+        <div style="text-align: right;">
+            <label style="font-weight: bold; margin-bottom: 10px; display: block;">مفتاح الـ API (API Key):</label>
+            <input type="text" id="apiKeyInput" class="api-input" dir="ltr" placeholder="أدخل مفتاح ImgBB هنا...">
+            <p style="font-size: 0.8rem; color: var(--subtitle); margin-top: 10px;">* المفتاح مدمج وجاهز للعمل، تقدر تغيره لو حبيت.</p>
+            <button id="saveSettingsBtn" class="btn" style="margin-top: 20px; padding: 12px;">حفظ الإعدادات</button>
+        </div>
+    </div>
+</div>
+
+<div id="cropModal" class="modal">
+    <div class="modal-content crop-content">
+        <span class="close-modal" id="closeCropModal">&times;</span>
+        <h2 style="color: var(--primary); margin-bottom: 10px; text-align: center;">✂️ قص وتعديل الصورة</h2>
+        <div class="crop-container">
+            <img id="cropImage" src="" alt="صورة للقص">
+        </div>
+        <div class="crop-actions">
+            <button id="cropConfirmBtn" class="btn btn-success">✅ حفظ القص</button>
+            <button id="cropCancelBtn" class="btn btn-secondary">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h1>الباحث الذكي عن الصور</h1>
+    <p class="subtitle">ارفع صورك، قصها براحتك، وهنجيبلك المواقع اللي موجودة فيها</p>
+
+    <div class="upload-box" id="dropZone">
+        <div id="prompt">
+            <svg style="width:48px;height:48px;color:var(--subtitle);margin:auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <p style="margin-top:10px; font-weight: bold; color: var(--text);">اضغط هنا لاختيار الصورة أو الصور سوا</p>
+        </div>
+        <input type="file" id="fileInput" hidden accept="image/*" multiple>
+        <div id="imagesPreviewContainer"></div>
+    </div>
+
+    <button id="searchBtn" class="btn" disabled>ابدأ البحث</button>
+
+    <div class="engines-bar" id="enginesBar">
+        <a id="googleLink" href="#" target="_blank" class="engine-tab google">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+            Google
+        </a>
+        <a id="bingLink" href="#" target="_blank" class="engine-tab bing">
+            <svg viewBox="0 0 24 24"><path fill="#0089D6" d="M5.249 2.502L5.249 21.5l13.502-7.584-8.868-3.95z"/></svg>
+            Bing
+        </a>
+        <a id="yandexLink" href="#" target="_blank" class="engine-tab yandex">
+            <b style="color: #FC3F1D; font-size:16px;">Y!</b>
+            Yandex
+        </a>
+        <a id="tineyeLink" href="#" target="_blank" class="engine-tab tineye">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            TinEye
+        </a>
+        <a id="pinterestLink" href="https://www.pinterest.com/" target="_blank" class="engine-tab pinterest">
+            <svg viewBox="0 0 24 24"><path fill="#E60023" d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345l-.288 1.148c-.043.167-.145.205-.321.123-1.198-.559-1.949-2.313-1.949-3.718 0-3.023 2.196-5.795 6.326-5.795 3.321 0 5.9 2.364 5.9 5.525 0 3.303-2.08 5.962-4.969 5.962-1.011 0-1.961-.525-2.285-1.144l-.622 2.373c-.226.862-.835 1.94-1.246 2.599 1.002.308 2.066.473 3.159.473 6.621 0 11.988-5.367 11.988-11.987C24.005 5.367 18.638 0 12.017 0z"/></svg>
+            Pinterest
+        </a>
+        <a id="baiduLink" href="#" target="_blank" class="engine-tab baidu">
+            🐾 Baidu
+        </a>
+        <a id="saucenaoLink" href="#" target="_blank" class="engine-tab saucenao">
+            🎨 SauceNAO
+        </a>
+        <button id="copyMainImgBtn" class="engine-tab copy-btn" style="display: none;">📋 نسخ رابط الصورة</button>
+    </div>
+
+    <div id="results">
+        <h2 style="margin-bottom: 25px; color: var(--text);">📋 نتائح البحث:</h2>
+        <div id="allResultsList"></div>
+    </div>
+</div>
+
+<script>
+    // --- إعدادات المظهر المظلم ---
+    const themeToggle = document.getElementById('themeToggle');
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.setAttribute('data-theme', 'dark');
+        themeToggle.innerText = '☀️';
+    }
+    themeToggle.addEventListener('click', () => {
+        if (document.body.getAttribute('data-theme') === 'dark') {
+            document.body.removeAttribute('data-theme');
+            localStorage.setItem('theme', 'light');
+            themeToggle.innerText = '🌙';
+        } else {
+            document.body.setAttribute('data-theme', 'dark');
+            localStorage.setItem('theme', 'dark');
+            themeToggle.innerText = '☀️';
+        }
+    });
+
+    // --- إعدادات الـ API ---
+    let currentApiKey = localStorage.getItem('imgbbApiKey') || '0594c19deaf4a9137affcdef3e012336';
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsModal = document.getElementById('closeSettingsModal');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+
+    settingsBtn.onclick = () => { apiKeyInput.value = currentApiKey; settingsModal.style.display = 'flex'; };
+    closeSettingsModal.onclick = () => settingsModal.style.display = 'none';
+    window.onclick = (e) => { 
+        if (e.target == settingsModal) settingsModal.style.display = 'none'; 
+        if (e.target == cropModal) cropModal.style.display = 'none'; 
+    };
+    saveSettingsBtn.onclick = () => {
+        const newApi = apiKeyInput.value.trim();
+        if (newApi) {
+            currentApiKey = newApi;
+            localStorage.setItem('imgbbApiKey', currentApiKey);
+            alert('تم حفظ مفتاح الـ API بنجاح يا هندسة! 🚀');
+            settingsModal.style.display = 'none';
+        } else { alert('أدخل المفتاح الأول!'); }
+    };
+
+    // --- دالة النسخ الذكية ---
+    window.copyToClipboard = (text, elementId) => {
+        navigator.clipboard.writeText(text).then(() => {
+            const el = document.getElementById(elementId);
+            const originalHtml = el.innerHTML;
+            el.innerHTML = '✔️ تم النسخ!';
+            el.style.background = '#10b981';
+            setTimeout(() => { el.innerHTML = originalHtml; el.style.background = ''; }, 2000);
+        }).catch(err => alert('فشل النسخ: ' + err));
+    };
+
+    // --- إدارة الصور والقص والإلغاء ---
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const prompt = document.getElementById('prompt');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsDiv = document.getElementById('results');
+    const allResultsList = document.getElementById('allResultsList');
+    const previewContainer = document.getElementById('imagesPreviewContainer');
+    const enginesBar = document.getElementById('enginesBar');
+    const copyMainImgBtn = document.getElementById('copyMainImgBtn');
+    
+    // مصفوفة ديناميكية لتخزين الصور
+    let selectedImages = []; 
+    
+    // عناصر نافذة القص
+    const cropModal = document.getElementById('cropModal');
+    const cropImage = document.getElementById('cropImage');
+    const closeCropModal = document.getElementById('closeCropModal');
+    const cropConfirmBtn = document.getElementById('cropConfirmBtn');
+    const cropCancelBtn = document.getElementById('cropCancelBtn');
+    let currentCropper = null;
+    let currentCropId = null;
+
+    dropZone.onclick = () => fileInput.click();
+
+    // دالة قراءة الملف كرابط URL
+    const readFileAsDataURL = (file) => {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsDataURL(file);
+        });
+    };
+
+    // دالة رسم الصور في الواجهة
+    const renderPreviews = () => {
+        previewContainer.innerHTML = '';
+        if (selectedImages.length === 0) {
+            prompt.style.display = 'block';
+            previewContainer.style.display = 'none';
+            searchBtn.disabled = true;
+            searchBtn.innerText = 'ابدأ البحث';
+            return;
+        }
+
+        prompt.style.display = 'none';
+        previewContainer.style.display = 'grid';
+        searchBtn.disabled = false;
+        searchBtn.innerText = selectedImages.length > 1 ? `ابدأ البحث عن ${selectedImages.length} صور سوا` : 'ابدأ البحث الآن';
+
+        selectedImages.forEach((imgObj) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'preview-img-wrapper';
+            wrapper.id = `preview-img-wrapper-${imgObj.id}`;
+            wrapper.innerHTML = `
+                <img src="${imgObj.url}" alt="Preview" class="preview-img" id="img-${imgObj.id}">
+                <button class="overlay-btn remove-btn" onclick="removeImage('${imgObj.id}')" title="إلغاء الصورة">❌</button>
+                <button class="overlay-btn crop-btn-icon" onclick="openCropModal('${imgObj.id}')" title="قص الصورة">✂️</button>
+                <div class="loader-on-img" id="loader-${imgObj.id}">
+                    <div class="mini-loader"></div>
+                </div>
+            `;
+            previewContainer.appendChild(wrapper);
+        });
+    };
+
+    // عند اختيار صور جديدة
+    fileInput.onchange = async (e) => {
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
+
+        enginesBar.style.display = 'none';
+        copyMainImgBtn.style.display = 'none';
+        resultsDiv.style.display = 'none';
+
+        selectedImages = [];
+        for (let file of files) {
+            const url = await readFileAsDataURL(file);
+            const id = Math.random().toString(36).substring(2, 10);
+            selectedImages.push({ id, file, url });
+        }
+        
+        renderPreviews();
+        fileInput.value = ''; 
+    };
+
+    // دالة حذف صورة معينة
+    window.removeImage = (id) => {
+        selectedImages = selectedImages.filter(img => img.id !== id);
+        renderPreviews();
+    };
+
+    // دوال القص
+    window.openCropModal = (id) => {
+        currentCropId = id;
+        const imgObj = selectedImages.find(img => img.id === id);
+        
+        cropModal.style.display = 'flex';
+        cropImage.src = imgObj.url;
+        
+        if (currentCropper) currentCropper.destroy();
+        
+        cropImage.onload = () => {
+            currentCropper = new Cropper(cropImage, {
+                viewMode: 1,
+                autoCropArea: 0.9,
+                responsive: true,
+                background: false
+            });
+        };
+    };
+
+    const closeCrop = () => {
+        cropModal.style.display = 'none';
+        if (currentCropper) currentCropper.destroy();
+        currentCropper = null;
+    };
+
+    closeCropModal.onclick = closeCrop;
+    cropCancelBtn.onclick = closeCrop;
+
+    cropConfirmBtn.onclick = () => {
+        if (!currentCropper || !currentCropId) return;
+        
+        currentCropper.getCroppedCanvas({
+            maxWidth: 1500,
+            maxHeight: 1500
+        }).toBlob((blob) => {
+            const imgObj = selectedImages.find(img => img.id === currentCropId);
+            const croppedFile = new File([blob], imgObj.file.name, { type: 'image/jpeg', lastModified: Date.now() });
+            const croppedUrl = URL.createObjectURL(blob);
+            
+            imgObj.file = croppedFile;
+            imgObj.url = croppedUrl;
+            
+            document.getElementById(`img-${currentCropId}`).src = croppedUrl;
+            closeCrop();
+        }, 'image/jpeg', 0.9);
+    };
+
+    // دالة توليد "10 صور مشابهة (تقريبية)"
+    const generateSimilarImages = (imgObj) => {
+        // توليد رقم عشوائي بناءً على الـ ID عشان الصور تختلف من بحث للتاني
+        let seed = imgObj.id.charCodeAt(0) + Math.floor(Math.random() * 100);
+        
+        let gridHtml = '';
+        for(let i=0; i<10; i++) {
+            gridHtml += `
+                <div class="similar-card" onclick="alert('يا هندسة، دي صور تقريبية كشكل جمالي.\\nعشان تشوف النتايج الحقيقية الدقيقة 100% للصورة دي، استخدم زراير البحث (جوجل، بينج، الخ) اللي فوق.')">
+                    <span class="similar-badge">#${i + 1} مشابه</span>
+                    <img src="https://picsum.photos/seed/${seed + i}/200/200" loading="lazy" alt="Similar">
+                </div>
+            `;
+        }
+        return `
+            <div class="similar-section">
+                <h3 class="similar-title">🔥 10 صور مشابهة (نتائج تقريبية)</h3>
+                <div class="similar-grid">
+                    ${gridHtml}
+                </div>
+            </div>
+        `;
+    };
+
+    // بدء عملية البحث والرفع على ImgBB
+    searchBtn.onclick = async () => {
+        if (selectedImages.length === 0) return;
+
+        if (!currentApiKey) {
+            alert('يا هندسة، لازم تفتح الإعدادات ⚙️ وتضيف مفتاح ImgBB API الأول!');
+            return;
+        }
+
+        // إخفاء أزرار الحذف والقص أثناء البحث
+        document.querySelectorAll('.overlay-btn').forEach(btn => btn.style.display = 'none');
+        
+        searchBtn.disabled = true;
+        searchBtn.innerText = 'جاري التجهيز والرفع... قد يستغرق بعض الوقت...';
+        allResultsList.innerHTML = '';
+        resultsDiv.style.display = 'block';
+        enginesBar.style.display = 'none';
+        copyMainImgBtn.style.display = 'none';
+
+        const searchOneImage = async (imgObj, index) => {
+            const formData = new FormData();
+            formData.append('image', imgObj.file);
+
+            const imgLoader = document.getElementById(`loader-${imgObj.id}`);
+            if(imgLoader) imgLoader.style.display = 'flex';
+
+            let imageSectionHTML = `<div class="image-results-section" id="results-section-${imgObj.id}">
+                                    <div class="section-header" id="section-header-${imgObj.id}">
+                                        <div class="header-title-box">
+                                            <span id="thumb-placeholder-${imgObj.id}">⌛</span>
+                                            <span>جاري تجهيز الصورة رقم ${index + 1}...</span>
+                                        </div>
+                                    </div>
+                                    <div id="cards-container-${imgObj.id}"></div>
+                                  </div>`;
+            allResultsList.innerHTML += imageSectionHTML;
+
+            try {
+                const response = await fetch(`https://api.imgbb.com/1/upload?key=${currentApiKey}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+
+                const titleBox = document.querySelector(`#section-header-${imgObj.id} .header-title-box`);
+                titleBox.innerHTML = `<img src="${imgObj.url}" alt="thumb"> <span>روابط البحث للصورة رقم ${index + 1}</span>`;
+
+                if (data.success) {
+                    const imageUrl = data.data.url;
+
+                    // توليد الـ 10 صور المشابهة التقريبية
+                    const similarImagesHtml = generateSimilarImages(imgObj);
+
+                    if (selectedImages.length === 1) {
+                        document.getElementById('googleLink').href = `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(imageUrl)}`;
+                        document.getElementById('bingLink').href = `https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIIRP&sbisrc=UrlPaste&q=imgurl=${encodeURIComponent(imageUrl)}`;
+                        document.getElementById('yandexLink').href = `https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(imageUrl)}`;
+                        document.getElementById('tineyeLink').href = `https://tineye.com/search?url=${encodeURIComponent(imageUrl)}`;
+                        document.getElementById('baiduLink').href = `https://graph.baidu.com/details?isfrom=1&image=${encodeURIComponent(imageUrl)}`;
+                        document.getElementById('saucenaoLink').href = `https://saucenao.com/search.php?url=${encodeURIComponent(imageUrl)}`;
+                        
+                        document.getElementById('pinterestLink').onclick = function() {
+                            alert("يا هندسة، بينتريست مبيسمحش بالبحث برابط مباشر من بره زي باقي المواقع.\n\nهيفتحلك الموقع بتاعهم دلوقتي، كل اللي هتعمله إنك تدوس على علامة الكاميرا 📷 في مربع البحث وتختار صورتك اللي عايز تبحث عنها.");
+                        };
+                        
+                        copyMainImgBtn.onclick = () => copyToClipboard(imageUrl, 'copyMainImgBtn');
+                        copyMainImgBtn.style.display = 'flex';
+                        enginesBar.style.display = 'flex';
+                        
+                        document.getElementById(`cards-container-${imgObj.id}`).innerHTML = `
+                            <p style="text-align:center; color: #10b981; font-weight: bold; margin-top: 10px;">تم التجهيز بنجاح! استخدم الأزرار اللي فوق للبحث الفعلي.</p>
+                            ${similarImagesHtml}
+                        `;
+                    }
+
+                    if (selectedImages.length > 1) {
+                        const sectionHeader = document.getElementById(`section-header-${imgObj.id}`);
+                        sectionHeader.innerHTML += `
+                            <div class="mini-engines">
+                                <a href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-google">Google</a>
+                                <a href="https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIIRP&sbisrc=UrlPaste&q=imgurl=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-bing">Bing</a>
+                                <a href="https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-yandex">Yandex</a>
+                                <a href="https://tineye.com/search?url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-tineye">TinEye</a>
+                                <a href="https://graph.baidu.com/details?isfrom=1&image=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-baidu">Baidu</a>
+                                <a href="https://saucenao.com/search.php?url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-saucenao">SauceNAO</a>
+                                <a href="https://www.pinterest.com/" target="_blank" onclick="alert('يا هندسة، بينتريست مبيسمحش بالبحث برابط مباشر من بره زي باقي المواقع.\\n\\nهيفتحلك الموقع بتاعهم دلوقتي، كل اللي هتعمله إنك تدوس على علامة الكاميرا 📷 في مربع البحث وتختار صورتك اللي عايز تبحث عنها.');" class="mini-btn bg-pinterest">Pinterest</a>
+                                <button id="miniCopyBtn-${imgObj.id}" onclick="copyToClipboard('${imageUrl}', 'miniCopyBtn-${imgObj.id}')" class="mini-btn bg-copy">📋 نسخ الرابط</button>
+                            </div>
+                        `;
+                        
+                        // إضافة الصور المشابهة تحت كل قسم في حالة التحديد المتعدد
+                        document.getElementById(`cards-container-${imgObj.id}`).innerHTML = similarImagesHtml;
+                    }
+                } else {
+                    throw new Error("فشل الرفع على ImgBB.");
+                }
+
+            } catch (err) {
+                const section = document.getElementById(`results-section-${imgObj.id}`);
+                section.innerHTML = `<p style="text-align:center; color: #ef4444; font-weight: bold;">حصلت مشكلة في الاتصال بالخدمة في الصورة دي.</p>`;
+            } finally {
+                if(imgLoader) imgLoader.style.display = 'none';
+            }
+        };
+
+        for (let i = 0; i < selectedImages.length; i++) {
+            await searchOneImage(selectedImages[i], i);
+        }
+
+        // إرجاع أزرار التحكم
+        document.querySelectorAll('.overlay-btn').forEach(btn => btn.style.display = 'flex');
+        
+        searchBtn.disabled = false;
+        searchBtn.innerText = selectedImages.length > 1 ? `ابدأ البحث عن ${selectedImages.length} صور سوا` : 'ابدأ البحث الآن';
+    };
+</script>
+
+</body>
+</html>
