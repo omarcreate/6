@@ -153,9 +153,14 @@
             background: var(--box-bg);
         }
 
-        .upload-box:hover {
+        .upload-box:hover, .upload-box.drag-over {
             border-color: var(--primary);
             background: var(--card);
+        }
+
+        .upload-box.drag-over {
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+            transform: scale(1.01);
         }
 
         #imagesPreviewContainer {
@@ -175,12 +180,36 @@
             border: 1px solid var(--border);
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
             background: #fff;
+            cursor: default;
         }
 
         .preview-img {
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }
+
+        .add-more-tile {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            border: 2px dashed var(--border);
+            background: var(--card);
+            color: var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .add-more-tile:hover {
+            border-color: var(--primary);
+            background: var(--box-bg);
+            transform: scale(1.03);
         }
 
         /* أزرار الحذف والقص على الصورة */
@@ -233,6 +262,7 @@
             width: 25px;
             height: 25px;
             animation: mini-spin 1s linear infinite;
+            flex-shrink: 0;
         }
         @keyframes mini-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
@@ -306,6 +336,339 @@
         .engine-tab.copy-btn { background: #4b5563; color: white; border: 1px solid var(--border); cursor: pointer; }
         .engine-tab.copy-btn:hover { background: #374151; }
 
+        /* كارت رابط الألبوم الواحد (يعرض كل صورة لوحدها) */
+        #albumShareBox {
+            display: none;
+            margin-bottom: 25px;
+            padding: 18px;
+            border-radius: 14px;
+            background: var(--box-bg);
+            border: 2px solid var(--primary);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.1);
+            text-align: right;
+        }
+
+        .album-share-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .album-share-title {
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .album-share-sub {
+            font-size: 0.85rem;
+            color: var(--subtitle);
+            margin-bottom: 12px;
+        }
+
+        .album-thumbs-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 0 10px;
+            margin-bottom: 10px;
+        }
+
+        .album-mini-thumb {
+            width: 68px;
+            height: 68px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.2s, border-color 0.2s;
+            background: var(--card);
+        }
+
+        .album-mini-thumb:hover {
+            transform: scale(1.07);
+            border-color: var(--primary);
+        }
+
+        .album-url-input {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 0.92rem;
+            font-family: monospace;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .album-url-input:focus { border-color: var(--primary); }
+
+        .album-actions-grid {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .album-action-btn {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: none;
+            color: #ffffff !important;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 125px;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .album-action-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .album-action-btn:disabled { opacity: 0.6; cursor: wait; }
+        .bg-share-copy { background: var(--primary); }
+        .bg-share-open { background: #4b5563; }
+        .bg-share-short { background: #7c3aed; }
+        .bg-share-wa { background: #16a34a; }
+        .bg-share-tg { background: #0284c7; }
+        .bg-share-all { background: #0f766e; }
+
+        .album-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 14px;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        .local-file-note {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: var(--text);
+            font-size: 0.82rem;
+        }
+
+        /* صفحة عرض الألبوم المشترك (كل صورة لوحدها بالكامل) */
+        #albumViewerContainer {
+            display: none;
+            max-width: 960px;
+        }
+
+        .viewer-top-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .viewer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 18px;
+            text-align: right;
+        }
+
+        .viewer-card {
+            background: var(--box-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .viewer-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary);
+        }
+
+        .viewer-img-box {
+            position: relative;
+            width: 100%;
+            background: #0b1120;
+            aspect-ratio: 4 / 3;
+            overflow: hidden;
+            cursor: zoom-in;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .viewer-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.25s ease;
+        }
+
+        .viewer-img-box:hover img { transform: scale(1.03); }
+
+        .viewer-num-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(15, 23, 42, 0.82);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .viewer-card-actions {
+            display: flex;
+            gap: 6px;
+            padding: 10px;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+        }
+
+        .viewer-mini-btn {
+            flex: 1;
+            padding: 8px 6px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: var(--box-bg);
+            color: var(--text) !important;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .viewer-mini-btn:hover {
+            background: var(--primary);
+            color: #ffffff !important;
+            border-color: var(--primary);
+        }
+
+        /* عارض التكبير بملء الشاشة Lightbox */
+        .lightbox-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(0, 0, 0, 0.93);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(6px);
+        }
+
+        .lightbox-top-bar {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .lightbox-counter {
+            color: #ffffff;
+            background: rgba(255,255,255,0.14);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .lightbox-close {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.16);
+            color: #ffffff;
+            font-size: 1.6rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .lightbox-close:hover { background: #ef4444; }
+
+        .lightbox-stage {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            height: 75vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lightbox-stage img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.6);
+            user-select: none;
+        }
+
+        .lightbox-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.18);
+            color: #ffffff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.2s;
+            z-index: 5;
+        }
+
+        .lightbox-nav:hover { background: var(--primary); transform: translateY(-50%) scale(1.08); }
+        .lightbox-prev { right: 10px; }
+        .lightbox-next { left: 10px; }
+
+        .lightbox-bottom-bar {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
         #results { margin-top: 20px; text-align: right; display: none; width: 100%; }
         #allResultsList { display: flex; flex-direction: column; gap: 20px; }
 
@@ -328,7 +691,7 @@
         .header-title-box { display: flex; align-items: center; gap: 10px; font-weight: bold; color: var(--text); }
         .header-title-box img { width: 35px; height: 35px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
 
-        .mini-engines { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; }
+        .mini-engines { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; width: 100%; }
         .mini-btn {
             padding: 8px 12px;
             color: white !important;
@@ -409,19 +772,6 @@
         }
     </style>
 
-    <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#b53cf6">
-    <link rel="apple-touch-icon" href="./icon-192.png">
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=3670111301783641321459')
-            .then(reg => { console.log('SW Registered'); reg.update(); })
-            .catch(err => console.log('SW Failed', err));
-        });
-      }
-    </script>
-
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -432,6 +782,22 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js?v=v1783652287315')
+            .then(reg => { console.log('SW Registered'); reg.update(); })
+            .catch(err => console.log('SW Failed', err));
+        });
+      }
+    </script>
+
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="manifest" href="./manifest.json?v=v1796744101856">
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="apple-touch-icon" href="./icon-192.png?v=v1796744101856">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js?v=v1796744101856')
             .then(reg => console.log('SW Registered'))
             .catch(err => console.log('SW Failed', err));
         });
@@ -471,14 +837,47 @@
     </div>
 </div>
 
-<div class="container">
+<div id="lightboxModal" class="lightbox-modal">
+    <div class="lightbox-top-bar">
+        <span id="lightboxCounter" class="lightbox-counter">1 / 1</span>
+        <button type="button" id="lightboxClose" class="lightbox-close" title="إغلاق">&times;</button>
+    </div>
+    <div class="lightbox-stage">
+        <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-prev" title="الصورة السابقة">&#10094;</button>
+        <img id="lightboxImg" src="" alt="عرض كامل">
+        <button type="button" id="lightboxNext" class="lightbox-nav lightbox-next" title="الصورة التالية">&#10095;</button>
+    </div>
+    <div class="lightbox-bottom-bar">
+        <button type="button" id="lightboxDownloadBtn" class="album-action-btn bg-share-copy" style="min-width: 140px;">⬇️ تحميل الصورة</button>
+        <a id="lightboxOpenBtn" href="#" target="_blank" class="album-action-btn bg-share-open" style="min-width: 140px;">🔗 فتح بجودة أصلية</a>
+        <button type="button" id="lightboxCopyBtn" class="album-action-btn bg-share-all" style="min-width: 140px;">📋 نسخ رابط الصورة</button>
+    </div>
+</div>
+
+<!-- واجهة عرض الألبوم المشترك عند فتح الرابط الواحد -->
+<div class="container" id="albumViewerContainer">
+    <h1 id="albumViewerTitle">📸 ألبوم الصور المجمّع</h1>
+    <p class="subtitle" id="albumViewerSubtitle">كل صورة معروضة لوحدها بجودتها الأصلية — اضغط على أي صورة للتكبير أو التحميل</p>
+
+    <div class="viewer-top-actions">
+        <button type="button" id="copyViewerAlbumBtn" class="album-action-btn bg-share-copy">📋 نسخ رابط الألبوم</button>
+        <a id="viewerWaBtn" href="#" target="_blank" class="album-action-btn bg-share-wa">💬 مشاركة واتساب</a>
+        <a id="viewerTgBtn" href="#" target="_blank" class="album-action-btn bg-share-tg">✈️ مشاركة تليجرام</a>
+        <button type="button" id="backToMainBtn" class="album-action-btn bg-share-open">🔍 رفع صور جديدة</button>
+    </div>
+
+    <div id="albumViewerGrid" class="viewer-grid"></div>
+</div>
+
+<!-- الواجهة الرئيسية للباحث الذكي -->
+<div class="container" id="mainContainer">
     <h1>الباحث الذكي عن الصور</h1>
-    <p class="subtitle">ارفع صورك، قصها براحتك، وهنجيبلك المواقع اللي موجودة فيها</p>
+    <p class="subtitle">ارفع صورك، قصها براحتك، وهنجيبلك المواقع اللي موجودة فيها ورابط ألبوم واحد لكل صورك</p>
 
     <div class="upload-box" id="dropZone">
         <div id="prompt">
             <svg style="width:48px;height:48px;color:var(--subtitle);margin:auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-            <p style="margin-top:10px; font-weight: bold; color: var(--text);">اضغط هنا لاختيار الصورة أو الصور سوا</p>
+            <p style="margin-top:10px; font-weight: bold; color: var(--text);">اضغط هنا لاختيار الصورة أو الصور سوا (أو اسحبها هنا أو اعمل لصق Ctrl+V)</p>
         </div>
         <input type="file" id="fileInput" hidden accept="image/*" multiple>
         <div id="imagesPreviewContainer"></div>
@@ -488,7 +887,7 @@
 
     <div class="engines-bar" id="enginesBar">
         <a id="googleLink" href="#" target="_blank" class="engine-tab google">
-            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
             Google
         </a>
         <a id="bingLink" href="#" target="_blank" class="engine-tab bing">
@@ -517,7 +916,8 @@
     </div>
 
     <div id="results">
-        <h2 style="margin-bottom: 25px; color: var(--text);">📋 نتائح البحث:</h2>
+        <h2 style="margin-bottom: 20px; color: var(--text);">📋 نتائج البحث:</h2>
+        <div id="albumShareBox"></div>
         <div id="allResultsList"></div>
     </div>
 </div>
@@ -551,10 +951,6 @@
 
     settingsBtn.onclick = () => { apiKeyInput.value = currentApiKey; settingsModal.style.display = 'flex'; };
     closeSettingsModal.onclick = () => settingsModal.style.display = 'none';
-    window.onclick = (e) => { 
-        if (e.target == settingsModal) settingsModal.style.display = 'none'; 
-        if (e.target == cropModal) cropModal.style.display = 'none'; 
-    };
     saveSettingsBtn.onclick = () => {
         const newApi = apiKeyInput.value.trim();
         if (newApi) {
@@ -565,15 +961,308 @@
         } else { alert('أدخل المفتاح الأول!'); }
     };
 
-    // --- دالة النسخ الذكية ---
+    // --- دالة النسخ الذكية مع دعم كامل لكل المتصفحات ---
     window.copyToClipboard = (text, elementId) => {
-        navigator.clipboard.writeText(text).then(() => {
+        const showSuccess = () => {
             const el = document.getElementById(elementId);
+            if (!el) return;
             const originalHtml = el.innerHTML;
             el.innerHTML = '✔️ تم النسخ!';
             el.style.background = '#10b981';
-            setTimeout(() => { el.innerHTML = originalHtml; el.style.background = ''; }, 2000);
-        }).catch(err => alert('فشل النسخ: ' + err));
+            setTimeout(() => {
+                el.innerHTML = originalHtml;
+                el.style.background = '';
+            }, 2000);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(showSuccess).catch(() => fallbackCopy(text, showSuccess));
+        } else {
+            fallbackCopy(text, showSuccess);
+        }
+    };
+
+    function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+            document.execCommand('copy');
+            onSuccess();
+        } catch (err) {
+            alert('فشل النسخ: ' + err);
+        }
+        document.body.removeChild(ta);
+    }
+
+    // --- دوال تشفير وفك تشفير رابط الألبوم الواحد (آمن للواتساب وتليجرام) ---
+    const IMGBB_PREFIX = 'https://i.ibb.co/';
+
+    const toBase64Url = (str) => {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        bytes.forEach(b => binary += String.fromCharCode(b));
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+
+    const fromBase64Url = (b64) => {
+        let str = b64.replace(/-/g, '+').replace(/_/g, '/');
+        while (str.length % 4) str += '=';
+        const binary = atob(str);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+    };
+
+    const buildAlbumShareUrl = (urls) => {
+        const compactList = urls.map(u => u.startsWith(IMGBB_PREFIX) ? u.slice(IMGBB_PREFIX.length) : u);
+        const encoded = toBase64Url(compactList.join('\n'));
+        const baseUrl = window.location.href.split('?')[0].split('#')[0];
+        return `${baseUrl}?album=${encoded}`;
+    };
+
+    const parseAlbumParam = (param) => {
+        try {
+            const decoded = fromBase64Url(param);
+            return decoded
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean)
+                .map(item => /^https?:\/\//i.test(item) ? item : (IMGBB_PREFIX + item));
+        } catch (err) {
+            return [];
+        }
+    };
+
+    // --- دالة تحميل الصورة مباشرة ---
+    window.downloadImageUrl = async (url, index = 0) => {
+        try {
+            const res = await fetch(url);
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const ext = (blob.type && blob.type.split('/')[1]) ? blob.type.split('/')[1].replace('jpeg', 'jpg') : 'png';
+            a.href = blobUrl;
+            a.download = `image-${index + 1}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        } catch (err) {
+            window.open(url, '_blank');
+        }
+    };
+
+    // --- عارض التكبير بملء الشاشة Lightbox ---
+    const lightboxModal = document.getElementById('lightboxModal');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCounter = document.getElementById('lightboxCounter');
+    const lightboxPrev = document.getElementById('lightboxPrev');
+    const lightboxNext = document.getElementById('lightboxNext');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const lightboxOpenBtn = document.getElementById('lightboxOpenBtn');
+    const lightboxDownloadBtn = document.getElementById('lightboxDownloadBtn');
+    const lightboxCopyBtn = document.getElementById('lightboxCopyBtn');
+
+    let lightboxUrls = [];
+    let lightboxIndex = 0;
+
+    const updateLightbox = () => {
+        if (!lightboxUrls.length) return;
+        const currentUrl = lightboxUrls[lightboxIndex];
+        lightboxImg.src = currentUrl;
+        lightboxCounter.innerText = `${lightboxIndex + 1} / ${lightboxUrls.length}`;
+        lightboxOpenBtn.href = currentUrl;
+        lightboxDownloadBtn.onclick = () => downloadImageUrl(currentUrl, lightboxIndex);
+        lightboxCopyBtn.onclick = () => copyToClipboard(currentUrl, 'lightboxCopyBtn');
+        const showNav = lightboxUrls.length > 1 ? 'flex' : 'none';
+        lightboxPrev.style.display = showNav;
+        lightboxNext.style.display = showNav;
+    };
+
+    window.openLightbox = (urls, startIndex = 0) => {
+        lightboxUrls = urls;
+        lightboxIndex = startIndex;
+        updateLightbox();
+        lightboxModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    };
+
+    const closeLightbox = () => {
+        lightboxModal.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+
+    lightboxClose.onclick = closeLightbox;
+    lightboxPrev.onclick = (e) => {
+        e.stopPropagation();
+        lightboxIndex = (lightboxIndex - 1 + lightboxUrls.length) % lightboxUrls.length;
+        updateLightbox();
+    };
+    lightboxNext.onclick = (e) => {
+        e.stopPropagation();
+        lightboxIndex = (lightboxIndex + 1) % lightboxUrls.length;
+        updateLightbox();
+    };
+    lightboxModal.onclick = (e) => {
+        if (e.target === lightboxModal) closeLightbox();
+    };
+
+    // دعم الأسهم في الكيبورد والسحب باللمس في الموبايل داخل الـ Lightbox
+    window.addEventListener('keydown', (e) => {
+        if (lightboxModal.style.display !== 'flex') return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') lightboxPrev.click();
+        if (e.key === 'ArrowLeft') lightboxNext.click();
+    });
+
+    let touchStartX = 0;
+    lightboxModal.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    lightboxModal.addEventListener('touchend', (e) => {
+        if (lightboxUrls.length <= 1) return;
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 50) {
+            if (diff > 0) lightboxPrev.click();
+            else lightboxNext.click();
+        }
+    }, { passive: true });
+
+    // --- فحص ما إذا كان الرابط المفتوح هو رابط ألبوم مشترك ---
+    const mainContainer = document.getElementById('mainContainer');
+    const albumViewerContainer = document.getElementById('albumViewerContainer');
+    const albumViewerTitle = document.getElementById('albumViewerTitle');
+    const albumViewerGrid = document.getElementById('albumViewerGrid');
+    const copyViewerAlbumBtn = document.getElementById('copyViewerAlbumBtn');
+    const viewerWaBtn = document.getElementById('viewerWaBtn');
+    const viewerTgBtn = document.getElementById('viewerTgBtn');
+    const backToMainBtn = document.getElementById('backToMainBtn');
+
+    const getAlbumParamFromLocation = () => {
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.get('album')) return searchParams.get('album');
+        if (window.location.hash && window.location.hash.startsWith('#album=')) {
+            return window.location.hash.slice(7);
+        }
+        return null;
+    };
+
+    const initSharedAlbumViewerIfNeeded = () => {
+        const albumParam = getAlbumParamFromLocation();
+        if (!albumParam) return false;
+
+        const albumUrls = parseAlbumParam(albumParam);
+        if (!albumUrls.length) return false;
+
+        window.viewerAlbumUrls = albumUrls;
+        mainContainer.style.display = 'none';
+        settingsBtn.style.display = 'none';
+        albumViewerContainer.style.display = 'block';
+        document.title = `ألبوم صور (${albumUrls.length} صور) - الباحث الذكي`;
+        albumViewerTitle.innerText = `📸 ألبوم صور مجمّع (${albumUrls.length} صور)`;
+
+        const shareUrl = window.location.href;
+        copyViewerAlbumBtn.onclick = () => copyToClipboard(shareUrl, 'copyViewerAlbumBtn');
+        viewerWaBtn.href = `https://wa.me/?text=${encodeURIComponent(shareUrl)}`;
+        viewerTgBtn.href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}`;
+        backToMainBtn.onclick = () => {
+            window.location.href = window.location.href.split('?')[0].split('#')[0];
+        };
+
+        albumViewerGrid.innerHTML = '';
+        albumUrls.forEach((imgUrl, idx) => {
+            const card = document.createElement('div');
+            card.className = 'viewer-card';
+            card.innerHTML = `
+                <div class="viewer-img-box" onclick="openLightbox(window.viewerAlbumUrls, ${idx})" title="اضغط للتكبير">
+                    <span class="viewer-num-badge">صورة ${idx + 1}</span>
+                    <img src="${imgUrl}" alt="صورة ${idx + 1}" loading="lazy">
+                </div>
+                <div class="viewer-card-actions">
+                    <button type="button" class="viewer-mini-btn" onclick="openLightbox(window.viewerAlbumUrls, ${idx})">🔍 تكبير</button>
+                    <button type="button" class="viewer-mini-btn" onclick="downloadImageUrl(window.viewerAlbumUrls[${idx}], ${idx})">⬇️ تحميل</button>
+                    <a href="${imgUrl}" target="_blank" class="viewer-mini-btn">🔗 فتح</a>
+                    <button type="button" id="viewerCopy-${idx}" class="viewer-mini-btn" onclick="copyToClipboard(window.viewerAlbumUrls[${idx}], 'viewerCopy-${idx}')">📋 نسخ</button>
+                </div>
+            `;
+            albumViewerGrid.appendChild(card);
+        });
+
+        return true;
+    };
+
+    initSharedAlbumViewerIfNeeded();
+
+    // --- تقصير الرابط عبر is.gd (JSONP بدون مشاكل CORS) ---
+    window.shortenAlbumUrl = (longUrl, btnId) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '⏳ جاري التقصير...';
+
+        const cbName = 'isgd_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        let finished = false;
+        const script = document.createElement('script');
+
+        const cleanup = () => {
+            if (script.parentNode) script.parentNode.removeChild(script);
+            delete window[cbName];
+        };
+
+        const timer = setTimeout(() => {
+            if (finished) return;
+            finished = true;
+            cleanup();
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            alert('خدمة تقصير الروابط مشغولة حالياً، تقدر تستخدم رابط الألبوم المباشر شغال 100%.');
+        }, 7000);
+
+        window[cbName] = (data) => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            cleanup();
+            btn.disabled = false;
+
+            if (data && data.shorturl) {
+                window.currentAlbumShareUrl = data.shorturl;
+                const input = document.getElementById('albumUrlInput');
+                const waBtn = document.getElementById('albumWaBtn');
+                const tgBtn = document.getElementById('albumTgBtn');
+                const openBtn = document.getElementById('albumOpenBtn');
+                if (input) input.value = data.shorturl;
+                if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(data.shorturl)}`;
+                if (tgBtn) tgBtn.href = `https://t.me/share/url?url=${encodeURIComponent(data.shorturl)}`;
+                if (openBtn) openBtn.href = data.shorturl;
+                btn.innerHTML = '✔️ تم التقصير!';
+                btn.style.background = '#10b981';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.background = '';
+                }, 2500);
+            } else {
+                btn.innerHTML = originalText;
+                alert('تعذر تقصير الرابط حالياً، الرابط الأصلي شغال معاك طبيعي.');
+            }
+        };
+
+        script.src = `https://is.gd/create.php?format=json&callback=${cbName}&url=${encodeURIComponent(longUrl)}`;
+        script.onerror = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            cleanup();
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            alert('تعذر الاتصال بخدمة التقصير، الرابط الأصلي شغال معاك طبيعي.');
+        };
+        document.body.appendChild(script);
     };
 
     // --- إدارة الصور والقص والإلغاء ---
@@ -582,13 +1271,17 @@
     const prompt = document.getElementById('prompt');
     const searchBtn = document.getElementById('searchBtn');
     const resultsDiv = document.getElementById('results');
+    const albumShareBox = document.getElementById('albumShareBox');
     const allResultsList = document.getElementById('allResultsList');
     const previewContainer = document.getElementById('imagesPreviewContainer');
     const enginesBar = document.getElementById('enginesBar');
     const copyMainImgBtn = document.getElementById('copyMainImgBtn');
     
     // مصفوفة ديناميكية لتخزين الصور
-    let selectedImages = []; 
+    let selectedImages = [];
+    let appendMode = false;
+    window.currentUploadedUrls = [];
+    window.currentAlbumShareUrl = '';
     
     // عناصر نافذة القص
     const cropModal = document.getElementById('cropModal');
@@ -599,7 +1292,27 @@
     let currentCropper = null;
     let currentCropId = null;
 
-    dropZone.onclick = () => fileInput.click();
+    // إغلاق النوافذ عند الضغط خارجها مع تدمير Cropper بشكل سليم
+    window.onclick = (e) => { 
+        if (e.target === settingsModal) settingsModal.style.display = 'none'; 
+        if (e.target === cropModal) closeCrop(); 
+    };
+
+    // فتح اختيار الملفات عند الضغط على الصندوق فقط (وليس على الأزرار أو الصور)
+    dropZone.onclick = (e) => {
+        if (e.target.closest('.overlay-btn') || e.target.closest('.preview-img-wrapper') || e.target.closest('.add-more-tile')) {
+            return;
+        }
+        appendMode = false;
+        fileInput.click();
+    };
+
+    // زر إضافة صور إضافية بدون مسح الصور الحالية
+    window.triggerAddMore = (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        appendMode = true;
+        fileInput.click();
+    };
 
     // دالة قراءة الملف كرابط URL
     const readFileAsDataURL = (file) => {
@@ -608,6 +1321,29 @@
             reader.onload = (e) => resolve(e.target.result);
             reader.readAsDataURL(file);
         });
+    };
+
+    // دالة معالجة الملفات (من الاختيار أو السحب أو اللصق)
+    const handleIncomingFiles = async (fileList, shouldAppend = false) => {
+        const imageFiles = Array.from(fileList).filter(file => file.type && file.type.startsWith('image/'));
+        if (imageFiles.length === 0) return;
+
+        enginesBar.style.display = 'none';
+        copyMainImgBtn.style.display = 'none';
+        resultsDiv.style.display = 'none';
+        albumShareBox.style.display = 'none';
+
+        if (!shouldAppend) {
+            selectedImages = [];
+        }
+
+        for (let file of imageFiles) {
+            const url = await readFileAsDataURL(file);
+            const id = Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+            selectedImages.push({ id, file, url });
+        }
+
+        renderPreviews();
     };
 
     // دالة رسم الصور في الواجهة
@@ -624,7 +1360,9 @@
         prompt.style.display = 'none';
         previewContainer.style.display = 'grid';
         searchBtn.disabled = false;
-        searchBtn.innerText = selectedImages.length > 1 ? `ابدأ البحث عن ${selectedImages.length} صور سوا` : 'ابدأ البحث الآن';
+        searchBtn.innerText = selectedImages.length > 1
+            ? `ابدأ البحث وتجهيز رابط ألبوم لـ ${selectedImages.length} صور`
+            : 'ابدأ البحث الآن';
 
         selectedImages.forEach((imgObj) => {
             const wrapper = document.createElement('div');
@@ -632,53 +1370,98 @@
             wrapper.id = `preview-img-wrapper-${imgObj.id}`;
             wrapper.innerHTML = `
                 <img src="${imgObj.url}" alt="Preview" class="preview-img" id="img-${imgObj.id}">
-                <button class="overlay-btn remove-btn" onclick="removeImage('${imgObj.id}')" title="إلغاء الصورة">❌</button>
-                <button class="overlay-btn crop-btn-icon" onclick="openCropModal('${imgObj.id}')" title="قص الصورة">✂️</button>
+                <button type="button" class="overlay-btn remove-btn" onclick="removeImage(event, '${imgObj.id}')" title="إلغاء الصورة">❌</button>
+                <button type="button" class="overlay-btn crop-btn-icon" onclick="openCropModal(event, '${imgObj.id}')" title="قص الصورة">✂️</button>
                 <div class="loader-on-img" id="loader-${imgObj.id}">
                     <div class="mini-loader"></div>
                 </div>
             `;
             previewContainer.appendChild(wrapper);
         });
+
+        // زر إضافة المزيد من الصور بجانب المعاينات
+        const addTile = document.createElement('div');
+        addTile.className = 'add-more-tile';
+        addTile.title = 'إضافة صور أخرى';
+        addTile.onclick = triggerAddMore;
+        addTile.innerHTML = `<span style="font-size: 1.6rem;">➕</span><span>إضافة صور</span>`;
+        previewContainer.appendChild(addTile);
     };
 
     // عند اختيار صور جديدة
     fileInput.onchange = async (e) => {
-        const files = Array.from(e.target.files);
-        if (files.length === 0) return;
-
-        enginesBar.style.display = 'none';
-        copyMainImgBtn.style.display = 'none';
-        resultsDiv.style.display = 'none';
-
-        selectedImages = [];
-        for (let file of files) {
-            const url = await readFileAsDataURL(file);
-            const id = Math.random().toString(36).substring(2, 10);
-            selectedImages.push({ id, file, url });
-        }
-        
-        renderPreviews();
-        fileInput.value = ''; 
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+        await handleIncomingFiles(files, appendMode);
+        appendMode = false;
+        fileInput.value = '';
     };
 
-    // دالة حذف صورة معينة
-    window.removeImage = (id) => {
+    // تفعيل السحب والإفلات (Drag & Drop)
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('drag-over');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+        });
+    });
+
+    dropZone.addEventListener('drop', async (e) => {
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+            await handleIncomingFiles(files, selectedImages.length > 0);
+        }
+    });
+
+    // تفعيل اللصق المباشر للصور (Ctrl+V)
+    window.addEventListener('paste', async (e) => {
+        if (albumViewerContainer.style.display === 'block') return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+
+        const pastedFiles = [];
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type && items[i].type.startsWith('image/')) {
+                const file = items[i].getAsFile();
+                if (file) pastedFiles.push(file);
+            }
+        }
+        if (pastedFiles.length > 0) {
+            await handleIncomingFiles(pastedFiles, selectedImages.length > 0);
+        }
+    });
+
+    // دالة حذف صورة معينة (مع منع انتشار الحدث للصندوق)
+    window.removeImage = (e, id) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
         selectedImages = selectedImages.filter(img => img.id !== id);
         renderPreviews();
     };
 
-    // دوال القص
-    window.openCropModal = (id) => {
+    // دوال القص (مع منع انتشار الحدث للصندوق)
+    window.openCropModal = (e, id) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
         currentCropId = id;
         const imgObj = selectedImages.find(img => img.id === id);
+        if (!imgObj) return;
         
         cropModal.style.display = 'flex';
-        cropImage.src = imgObj.url;
-        
-        if (currentCropper) currentCropper.destroy();
-        
+        if (currentCropper) {
+            currentCropper.destroy();
+            currentCropper = null;
+        }
+
         cropImage.onload = () => {
+            if (currentCropper) currentCropper.destroy();
             currentCropper = new Cropper(cropImage, {
                 viewMode: 1,
                 autoCropArea: 0.9,
@@ -686,12 +1469,15 @@
                 background: false
             });
         };
+        cropImage.src = imgObj.url;
     };
 
     const closeCrop = () => {
         cropModal.style.display = 'none';
-        if (currentCropper) currentCropper.destroy();
-        currentCropper = null;
+        if (currentCropper) {
+            currentCropper.destroy();
+            currentCropper = null;
+        }
     };
 
     closeCropModal.onclick = closeCrop;
@@ -704,25 +1490,82 @@
             maxWidth: 1500,
             maxHeight: 1500
         }).toBlob((blob) => {
+            if (!blob) return;
             const imgObj = selectedImages.find(img => img.id === currentCropId);
-            const croppedFile = new File([blob], imgObj.file.name, { type: 'image/jpeg', lastModified: Date.now() });
+            if (!imgObj) return;
+            const croppedFile = new File([blob], imgObj.file.name || 'cropped.jpg', { type: 'image/jpeg', lastModified: Date.now() });
             const croppedUrl = URL.createObjectURL(blob);
             
             imgObj.file = croppedFile;
             imgObj.url = croppedUrl;
             
-            document.getElementById(`img-${currentCropId}`).src = croppedUrl;
+            const previewEl = document.getElementById(`img-${currentCropId}`);
+            if (previewEl) previewEl.src = croppedUrl;
             closeCrop();
         }, 'image/jpeg', 0.9);
     };
 
+    // دالة الرفع على ImgBB
+    const uploadBlobToImgBB = async (fileOrBlob) => {
+        const formData = new FormData();
+        formData.append('image', fileOrBlob);
+
+        const response = await fetch(`https://api.imgbb.com/1/upload?key=${currentApiKey}`, {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+        if (data && data.success && data.data && data.data.url) {
+            return data.data.url;
+        }
+        throw new Error('فشل الرفع على ImgBB');
+    };
+
+    // عرض كارت رابط الألبوم الواحد (كل صورة لوحدها)
+    const renderAlbumShareCard = (uploadedUrls) => {
+        if (uploadedUrls.length < 2) {
+            albumShareBox.style.display = 'none';
+            return;
+        }
+
+        window.currentUploadedUrls = uploadedUrls;
+        const albumUrl = buildAlbumShareUrl(uploadedUrls);
+        window.currentAlbumShareUrl = albumUrl;
+
+        const waShareUrl = `https://wa.me/?text=${encodeURIComponent(albumUrl)}`;
+        const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(albumUrl)}`;
+        const isLocalFile = window.location.protocol === 'file:';
+
+        const thumbsHtml = uploadedUrls.map((url, idx) => `
+            <img src="${url}" alt="صورة ${idx + 1}" class="album-mini-thumb" title="اضغط للتكبير (صورة ${idx + 1})" onclick="openLightbox(window.currentUploadedUrls, ${idx})">
+        `).join('');
+
+        albumShareBox.style.display = 'block';
+        albumShareBox.innerHTML = `
+            <div class="album-share-header">
+                <div class="album-share-title">🔗 رابط ألبوم واحد لكل الصور (${uploadedUrls.length} صور — كل صورة لوحدها)</div>
+            </div>
+            <p class="album-share-sub">أي حد هيفتح الرابط ده هيشوف كل صورة لوحدها بجودتها الأصلية مع إمكانية التكبير والتحميل.</p>
+            <div class="album-thumbs-strip">${thumbsHtml}</div>
+            <input type="text" id="albumUrlInput" class="album-url-input" dir="ltr" readonly value="${albumUrl}" onclick="this.select()">
+            <div class="album-actions-grid">
+                <button type="button" id="copyAlbumUrlBtn" class="album-action-btn bg-share-copy" onclick="copyToClipboard(window.currentAlbumShareUrl, 'copyAlbumUrlBtn')">📋 نسخ رابط الألبوم</button>
+                <a id="albumOpenBtn" href="${albumUrl}" target="_blank" class="album-action-btn bg-share-open">👁️ معاينة الألبوم</a>
+                ${!isLocalFile ? `<button type="button" id="shortenAlbumBtn" class="album-action-btn bg-share-short" onclick="shortenAlbumUrl(window.currentAlbumShareUrl, 'shortenAlbumBtn')">✂️ تقصير الرابط</button>` : ''}
+                <a id="albumWaBtn" href="${waShareUrl}" target="_blank" class="album-action-btn bg-share-wa">💬 واتساب</a>
+                <a id="albumTgBtn" href="${tgShareUrl}" target="_blank" class="album-action-btn bg-share-tg">✈️ تليجرام</a>
+                <button type="button" id="copyAllSeparateBtn" class="album-action-btn bg-share-all" onclick="copyToClipboard(window.currentUploadedUrls.join('\\n'), 'copyAllSeparateBtn')">📑 نسخ كل الروابط منفصلة</button>
+            </div>
+            ${isLocalFile ? `<div class="local-file-note">⚠️ ملاحظة: أنت فاتح الملف محلياً على جهازك، عشان رابط الألبوم يفتح عند الناس لازم ترفع الملف على موقعك (مثل GitHub Pages أو Vercel). وحالياً تقدر تستخدم زر <b>"نسخ كل الروابط منفصلة"</b>.</div>` : ''}
+        `;
+    };
+
     // دالة توليد "10 صور مشابهة (تقريبية)"
     const generateSimilarImages = (imgObj) => {
-        // توليد رقم عشوائي بناءً على الـ ID عشان الصور تختلف من بحث للتاني
         let seed = imgObj.id.charCodeAt(0) + Math.floor(Math.random() * 100);
         
         let gridHtml = '';
-        for(let i=0; i<10; i++) {
+        for (let i = 0; i < 10; i++) {
             gridHtml += `
                 <div class="similar-card" onclick="alert('يا هندسة، دي صور تقريبية كشكل جمالي.\\nعشان تشوف النتايج الحقيقية الدقيقة 100% للصورة دي، استخدم زراير البحث (جوجل، بينج، الخ) اللي فوق.')">
                     <span class="similar-badge">#${i + 1} مشابه</span>
@@ -749,24 +1592,35 @@
             return;
         }
 
-        // إخفاء أزرار الحذف والقص أثناء البحث
-        document.querySelectorAll('.overlay-btn').forEach(btn => btn.style.display = 'none');
+        // إخفاء أزرار الحذف والقص وزر الإضافة أثناء البحث
+        document.querySelectorAll('.overlay-btn, .add-more-tile').forEach(btn => btn.style.display = 'none');
         
         searchBtn.disabled = true;
         searchBtn.innerText = 'جاري التجهيز والرفع... قد يستغرق بعض الوقت...';
         allResultsList.innerHTML = '';
+        albumShareBox.innerHTML = '';
+        albumShareBox.style.display = 'none';
         resultsDiv.style.display = 'block';
         enginesBar.style.display = 'none';
         copyMainImgBtn.style.display = 'none';
 
+        const uploadedUrls = [];
+
+        if (selectedImages.length > 1) {
+            albumShareBox.style.display = 'block';
+            albumShareBox.innerHTML = `
+                <div class="album-loading">
+                    <div class="mini-loader"></div>
+                    <span id="albumProgressText">جاري رفع ${selectedImages.length} صور منفصلة وتجهيز رابط الألبوم الواحد (0 / ${selectedImages.length})...</span>
+                </div>
+            `;
+        }
+
         const searchOneImage = async (imgObj, index) => {
-            const formData = new FormData();
-            formData.append('image', imgObj.file);
-
             const imgLoader = document.getElementById(`loader-${imgObj.id}`);
-            if(imgLoader) imgLoader.style.display = 'flex';
+            if (imgLoader) imgLoader.style.display = 'flex';
 
-            let imageSectionHTML = `<div class="image-results-section" id="results-section-${imgObj.id}">
+            const imageSectionHTML = `<div class="image-results-section" id="results-section-${imgObj.id}">
                                     <div class="section-header" id="section-header-${imgObj.id}">
                                         <div class="header-title-box">
                                             <span id="thumb-placeholder-${imgObj.id}">⌛</span>
@@ -775,74 +1629,67 @@
                                     </div>
                                     <div id="cards-container-${imgObj.id}"></div>
                                   </div>`;
-            allResultsList.innerHTML += imageSectionHTML;
+            allResultsList.insertAdjacentHTML('beforeend', imageSectionHTML);
 
             try {
-                const response = await fetch(`https://api.imgbb.com/1/upload?key=${currentApiKey}`, {
-                    method: 'POST',
-                    body: formData
-                });
-                
-                const data = await response.json();
+                const imageUrl = await uploadBlobToImgBB(imgObj.file);
+                uploadedUrls.push(imageUrl);
+
+                const progressText = document.getElementById('albumProgressText');
+                if (progressText) {
+                    progressText.innerText = `جاري رفع ${selectedImages.length} صور منفصلة وتجهيز رابط الألبوم الواحد (${uploadedUrls.length} / ${selectedImages.length})...`;
+                }
 
                 const titleBox = document.querySelector(`#section-header-${imgObj.id} .header-title-box`);
                 titleBox.innerHTML = `<img src="${imgObj.url}" alt="thumb"> <span>روابط البحث للصورة رقم ${index + 1}</span>`;
 
-                if (data.success) {
-                    const imageUrl = data.data.url;
+                const similarImagesHtml = generateSimilarImages(imgObj);
+                const encodedUrl = encodeURIComponent(imageUrl);
 
-                    // توليد الـ 10 صور المشابهة التقريبية
-                    const similarImagesHtml = generateSimilarImages(imgObj);
-
-                    if (selectedImages.length === 1) {
-                        document.getElementById('googleLink').href = `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(imageUrl)}`;
-                        document.getElementById('bingLink').href = `https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIIRP&sbisrc=UrlPaste&q=imgurl=${encodeURIComponent(imageUrl)}`;
-                        document.getElementById('yandexLink').href = `https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(imageUrl)}`;
-                        document.getElementById('tineyeLink').href = `https://tineye.com/search?url=${encodeURIComponent(imageUrl)}`;
-                        document.getElementById('baiduLink').href = `https://graph.baidu.com/details?isfrom=1&image=${encodeURIComponent(imageUrl)}`;
-                        document.getElementById('saucenaoLink').href = `https://saucenao.com/search.php?url=${encodeURIComponent(imageUrl)}`;
-                        
-                        document.getElementById('pinterestLink').onclick = function() {
-                            alert("يا هندسة، بينتريست مبيسمحش بالبحث برابط مباشر من بره زي باقي المواقع.\n\nهيفتحلك الموقع بتاعهم دلوقتي، كل اللي هتعمله إنك تدوس على علامة الكاميرا 📷 في مربع البحث وتختار صورتك اللي عايز تبحث عنها.");
-                        };
-                        
-                        copyMainImgBtn.onclick = () => copyToClipboard(imageUrl, 'copyMainImgBtn');
-                        copyMainImgBtn.style.display = 'flex';
-                        enginesBar.style.display = 'flex';
-                        
-                        document.getElementById(`cards-container-${imgObj.id}`).innerHTML = `
-                            <p style="text-align:center; color: #10b981; font-weight: bold; margin-top: 10px;">تم التجهيز بنجاح! استخدم الأزرار اللي فوق للبحث الفعلي.</p>
-                            ${similarImagesHtml}
-                        `;
-                    }
-
-                    if (selectedImages.length > 1) {
-                        const sectionHeader = document.getElementById(`section-header-${imgObj.id}`);
-                        sectionHeader.innerHTML += `
-                            <div class="mini-engines">
-                                <a href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-google">Google</a>
-                                <a href="https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIIRP&sbisrc=UrlPaste&q=imgurl=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-bing">Bing</a>
-                                <a href="https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-yandex">Yandex</a>
-                                <a href="https://tineye.com/search?url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-tineye">TinEye</a>
-                                <a href="https://graph.baidu.com/details?isfrom=1&image=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-baidu">Baidu</a>
-                                <a href="https://saucenao.com/search.php?url=${encodeURIComponent(imageUrl)}" target="_blank" class="mini-btn bg-saucenao">SauceNAO</a>
-                                <a href="https://www.pinterest.com/" target="_blank" onclick="alert('يا هندسة، بينتريست مبيسمحش بالبحث برابط مباشر من بره زي باقي المواقع.\\n\\nهيفتحلك الموقع بتاعهم دلوقتي، كل اللي هتعمله إنك تدوس على علامة الكاميرا 📷 في مربع البحث وتختار صورتك اللي عايز تبحث عنها.');" class="mini-btn bg-pinterest">Pinterest</a>
-                                <button id="miniCopyBtn-${imgObj.id}" onclick="copyToClipboard('${imageUrl}', 'miniCopyBtn-${imgObj.id}')" class="mini-btn bg-copy">📋 نسخ الرابط</button>
-                            </div>
-                        `;
-                        
-                        // إضافة الصور المشابهة تحت كل قسم في حالة التحديد المتعدد
-                        document.getElementById(`cards-container-${imgObj.id}`).innerHTML = similarImagesHtml;
-                    }
+                if (selectedImages.length === 1) {
+                    document.getElementById('googleLink').href = `https://lens.google.com/uploadbyurl?url=${encodedUrl}`;
+                    document.getElementById('bingLink').href = `https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIIRP&sbisrc=UrlPaste&q=imgurl:${encodedUrl}`;
+                    document.getElementById('yandexLink').href = `https://yandex.com/images/search?rpt=imageview&url=${encodedUrl}`;
+                    document.getElementById('tineyeLink').href = `https://tineye.com/search?url=${encodedUrl}`;
+                    document.getElementById('baiduLink').href = `https://graph.baidu.com/details?isfrom=1&image=${encodedUrl}`;
+                    document.getElementById('saucenaoLink').href = `https://saucenao.com/search.php?url=${encodedUrl}`;
+                    
+                    document.getElementById('pinterestLink').onclick = function() {
+                        alert("يا هندسة، بينتريست مبيسمحش بالبحث برابط مباشر من بره زي باقي المواقع.\n\nهيفتحلك الموقع بتاعهم دلوقتي، كل اللي هتعمله إنك تدوس على علامة الكاميرا 📷 في مربع البحث وتختار صورتك اللي عايز تبحث عنها.");
+                    };
+                    
+                    copyMainImgBtn.onclick = () => copyToClipboard(imageUrl, 'copyMainImgBtn');
+                    copyMainImgBtn.style.display = 'flex';
+                    enginesBar.style.display = 'flex';
+                    
+                    document.getElementById(`cards-container-${imgObj.id}`).innerHTML = `
+                        <p style="text-align:center; color: #10b981; font-weight: bold; margin-top: 10px;">تم التجهيز بنجاح! استخدم الأزرار اللي فوق للبحث الفعلي.</p>
+                        ${similarImagesHtml}
+                    `;
                 } else {
-                    throw new Error("فشل الرفع على ImgBB.");
+                    const sectionHeader = document.getElementById(`section-header-${imgObj.id}`);
+                    sectionHeader.insertAdjacentHTML('beforeend', `
+                        <div class="mini-engines">
+                            <a href="https://lens.google.com/uploadbyurl?url=${encodedUrl}" target="_blank" class="mini-btn bg-google">Google</a>
+                            <a href="https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIIRP&sbisrc=UrlPaste&q=imgurl:${encodedUrl}" target="_blank" class="mini-btn bg-bing">Bing</a>
+                            <a href="https://yandex.com/images/search?rpt=imageview&url=${encodedUrl}" target="_blank" class="mini-btn bg-yandex">Yandex</a>
+                            <a href="https://tineye.com/search?url=${encodedUrl}" target="_blank" class="mini-btn bg-tineye">TinEye</a>
+                            <a href="https://graph.baidu.com/details?isfrom=1&image=${encodedUrl}" target="_blank" class="mini-btn bg-baidu">Baidu</a>
+                            <a href="https://saucenao.com/search.php?url=${encodedUrl}" target="_blank" class="mini-btn bg-saucenao">SauceNAO</a>
+                            <a href="https://www.pinterest.com/" target="_blank" onclick="alert('يا هندسة، بينتريست مبيسمحش بالبحث برابط مباشر من بره زي باقي المواقع.\\n\\nهيفتحلك الموقع بتاعهم دلوقتي، كل اللي هتعمله إنك تدوس على علامة الكاميرا 📷 في مربع البحث وتختار صورتك اللي عايز تبحث عنها.');" class="mini-btn bg-pinterest">Pinterest</a>
+                            <button type="button" id="miniCopyBtn-${imgObj.id}" onclick="copyToClipboard('${imageUrl}', 'miniCopyBtn-${imgObj.id}')" class="mini-btn bg-copy">📋 نسخ الرابط</button>
+                        </div>
+                    `);
+                    
+                    document.getElementById(`cards-container-${imgObj.id}`).innerHTML = similarImagesHtml;
                 }
-
             } catch (err) {
                 const section = document.getElementById(`results-section-${imgObj.id}`);
-                section.innerHTML = `<p style="text-align:center; color: #ef4444; font-weight: bold;">حصلت مشكلة في الاتصال بالخدمة في الصورة دي.</p>`;
+                if (section) {
+                    section.innerHTML = `<p style="text-align:center; color: #ef4444; font-weight: bold;">حصلت مشكلة في الاتصال بالخدمة في الصورة دي.</p>`;
+                }
             } finally {
-                if(imgLoader) imgLoader.style.display = 'none';
+                if (imgLoader) imgLoader.style.display = 'none';
             }
         };
 
@@ -850,11 +1697,24 @@
             await searchOneImage(selectedImages[i], i);
         }
 
+        // تجهيز رابط الألبوم المجمّع (كل صورة لوحدها) بعد انتهاء رفع الصور
+        if (selectedImages.length > 1) {
+            if (uploadedUrls.length >= 2) {
+                renderAlbumShareCard(uploadedUrls);
+            } else if (uploadedUrls.length === 1) {
+                albumShareBox.style.display = 'none';
+            } else {
+                albumShareBox.innerHTML = `<p style="text-align:center; color: #ef4444; font-weight: bold;">فشل رفع الصور، تأكد من الاتصال بالإنترنت ومفتاح ImgBB API.</p>`;
+            }
+        }
+
         // إرجاع أزرار التحكم
-        document.querySelectorAll('.overlay-btn').forEach(btn => btn.style.display = 'flex');
+        document.querySelectorAll('.overlay-btn, .add-more-tile').forEach(btn => btn.style.display = 'flex');
         
         searchBtn.disabled = false;
-        searchBtn.innerText = selectedImages.length > 1 ? `ابدأ البحث عن ${selectedImages.length} صور سوا` : 'ابدأ البحث الآن';
+        searchBtn.innerText = selectedImages.length > 1
+            ? `ابدأ البحث وتجهيز رابط ألبوم لـ ${selectedImages.length} صور`
+            : 'ابدأ البحث الآن';
     };
 </script>
 

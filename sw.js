@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-cache-v1783652287315';
-const urlsToCache = [ './', './index.html?v=v1783652287315', './offline.html?v=v1783652287315', './icon-192.png?v=v1783652287315', './icon-512.png?v=v1783652287315', './manifest.json?v=v1783652287315' ];
+const CACHE_NAME = 'pwa-cache-v1796744101856';
+const urlsToCache = [ './', './index.html?v=v1796744101856', './offline.html?v=v1796744101856', './icon-192.png?v=v1796744101856', './icon-512.png?v=v1796744101856', './manifest.json?v=v1796744101856' ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -29,7 +29,7 @@ self.addEventListener('fetch', event => {
       .then(response => {
         return response || fetch(event.request).catch(() => {
           if (event.request.mode === 'navigate') {
-            return caches.match('./offline.html?v=v1783652287315');
+            return caches.match('./offline.html?v=v1796744101856');
           }
         });
       })
